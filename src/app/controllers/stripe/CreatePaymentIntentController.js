@@ -8,16 +8,16 @@ const calculateOrderAmount = (items) => {
   const total = items.reduce((acc, current) => {
     return current.price * current.quantity + acc;
   }, 0);
-  return total * 10;
+  return total * 100;
 };
 
 class CreatePaymentIntentController {
   async store(request, response) {
-    const schema = Yup.object({
+    const schema = Yup.object().shape({
       products: Yup.array()
         .required()
         .of(
-          Yup.object({
+          Yup.object().shape({
             id: Yup.number().required(),
             quantity: Yup.number().required(),
             price: Yup.number().required(),
@@ -26,7 +26,7 @@ class CreatePaymentIntentController {
     });
 
     try {
-      schema.validateSync(request.body, { abortEarly: false, strict: true });
+      schema.validateSync(request.body, { abortEarly: false });
     } catch (err) {
       return response.status(400).json({ error: err.errors });
     }
@@ -39,10 +39,9 @@ class CreatePaymentIntentController {
       amount,
       currency: 'brl',
       automatic_payment_methods: {
-        enable: true,
+        enabled: true,
       },
     });
-
     response.json({
       clientSecret: paymentIntent.client_secret,
       dpmCheckerLink: `https://dashboard.stripe.com/settings/payment_methods/review?transaction_id=${paymentIntent.id}`,
